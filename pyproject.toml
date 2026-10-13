@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "latex-plotter"
+version = "0.1.0"
+description = "Single-file matplotlib helpers for LaTeX paper figures"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "numpy",
+    "matplotlib",
+]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["latex_plotter.py"]
