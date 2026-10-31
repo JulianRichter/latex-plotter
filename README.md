@@ -1,12 +1,12 @@
 # LaTeX Plotter
 
-Single-file matplotlib helpers for paper figures sized and styled for LaTeX
-documents. Depends only on numpy and matplotlib; torch tensors are converted
+Matplotlib helpers for paper and thesis figures sized and styled for LaTeX
+documents: data plots and clean schematics (boxes, arrows, image cards). Depends only on numpy and matplotlib; torch tensors are converted
 automatically when passed in.
 
 ## Installation
 
-Install the package, or copy `latex_plotter.py` into a project:
+Install the package:
 
 ```bash
 pip install -e .
@@ -33,10 +33,29 @@ saveFigure("figures/example", fig)  # writes figures/example.png and figures/exa
 | Group | Functions |
 | --- | --- |
 | Sizes | `get_latex_figsize_one_column_style`, `get_latex_figsize_two_column_style`, `get_figsize_A0_one_column`, `get_figsize_A0_two_column`, `get_figsize_1920_1080`, `cm_to_inch`, `px_to_inch` |
-| Style | `LATEX_FONT_SIZE`, `HW_RATIO`, `Plotter.set_default_properties`, `Plotter.getColorOrder` |
+| Style | `set_latex_fontsize`, `get_diagram_palette`, `tint_color`, `HW_RATIO`, `Plotter.set_default_properties`, `Plotter.getColorOrder` |
 | Figures | `Plotter.figure2D`, `Plotter.figure3D`, `Plotter.set_grouped_legend`, `saveFigure` |
 | Data | `plotData2D`, `plotData3D`, `plotDataWithBand2D`, `plotViolin2D`, `plotLineWithColorMap2D`, `plotLineWithColorMap3D` |
 | Annotations | `drawArrowRight2D`, `drawArrowLeft2D`, `drawArrowUp2D`, `drawArrowDown2D`, `plotFrame2D`, `plotUnitCircle`, `plotUnitSphere` |
 
-Set `latex_plotter.LATEX_FONT_SIZE` before creating a `Plotter`, or pass
+Call `set_latex_fontsize(...)` before creating a `Plotter`, or pass
 `Plotter(font_size=...)`, to match the font size of your document.
+| Schematics | `figureCanvas`, `drawBox`, `drawHeaderBox`, `drawArrow`, `drawImageBox`, `drawImagePanel` |
+| Images | `merge_images_horizontal`, `crop_image_to_aspect` |
+
+## Layout
+
+```
+latex_plotter/
+  sizes.py     figure sizes, saveFigure
+  style.py     font size, colors, palette
+  images.py    numpy image helpers
+  plots.py     DataPlotter    (data plots)
+  diagrams.py  DiagramPlotter (schematics, canvas coordinates in [0, 1])
+tests/         pytest suite (run `pytest`)
+```
+
+`Plotter` combines `DataPlotter` and `DiagramPlotter`; use either class alone if
+only one kind of figure is needed. New helpers go into the module that matches
+their group. Image cards crop to the box's aspect ratio by default, so embedded
+images are never stretched.

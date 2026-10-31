@@ -1,17 +1,5 @@
-"""Single-file matplotlib helpers for LaTeX paper figures.
+"""Data plots (lines, bands, violins, colormapped lines) and figure/legend helpers."""
 
-Copy this file into a project or install it with ``pip install``. Only numpy
-and matplotlib are required; torch tensors are converted when passed in.
-
-    from latex_plotter import Plotter, get_latex_figsize_one_column_style, saveFigure
-
-    plotter = Plotter()
-    fig, ax = plotter.figure2D(x_label="Time $t$", y_label="$f(t)$")
-    plotter.plotData2D(ax[0], t, y, label="data")
-    saveFigure("figures/example", fig)
-"""
-
-import os
 from collections.abc import Sequence
 
 import matplotlib.pyplot as plt
@@ -21,121 +9,12 @@ from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
 
-__all__ = [
-    "HW_RATIO",
-    "LATEX_FONT_SIZE",
-    "Plotter",
-    "cm_to_inch",
-    "get_figsize_1920_1080",
-    "get_figsize_A0_one_column",
-    "get_figsize_A0_two_column",
-    "get_latex_figsize_one_column_style",
-    "get_latex_figsize_two_column_style",
-    "get_latex_fontsize",
-    "px_to_inch",
-    "saveFigure",
-]
-
-# Font size in pt; adjust to match the LaTeX document.
-LATEX_FONT_SIZE = 6.0
-
-# Figure height / width ratio (0.65 is close to the golden ratio).
-HW_RATIO = 0.65
-
-# Column widths of the IEEE two-column template and an A0 poster.
-ONE_COLUMN_WIDTH_CM = 8.85553
-TWO_COLUMN_WIDTH_CM = 18.0
-A0_WIDTH_CM = 84.111
-
-COLOR_ORDER = np.array(
-    [
-        [0.0000, 0.4470, 0.7410],  # blue
-        [0.8500, 0.3250, 0.0980],  # red
-        [0.9290, 0.6940, 0.1250],  # orange
-        [0.4940, 0.1840, 0.5560],  # purple
-        [0.4660, 0.6740, 0.1880],  # green
-        [0.3010, 0.7450, 0.9330],  # cyan
-        [0.6350, 0.0780, 0.1840],  # brown
-    ]
-)
-
-ARROW_COLOR = (0.33, 0.33, 0.33)
+from .base import BasePlotter
+from .style import ARROW_COLOR
 
 
-def cm_to_inch(cm: float) -> float:
-    return cm / 2.54
-
-
-def px_to_inch(px: float, dpi: float = 150) -> float:
-    return px / dpi
-
-
-def get_latex_fontsize() -> float:
-    return LATEX_FONT_SIZE
-
-
-def _figsize(width_cm: float, hw_ratio: float) -> tuple[float, float]:
-    width_inch = cm_to_inch(width_cm)
-    return width_inch, width_inch * hw_ratio
-
-
-def get_latex_figsize_one_column_style(hw_ratio: float = HW_RATIO) -> tuple[float, float]:
-    """(width, height) in inches of a figure spanning one column of a two-column paper."""
-    return _figsize(ONE_COLUMN_WIDTH_CM, hw_ratio)
-
-
-def get_latex_figsize_two_column_style(hw_ratio: float = HW_RATIO) -> tuple[float, float]:
-    """(width, height) in inches of a figure spanning both columns of a two-column paper."""
-    return _figsize(TWO_COLUMN_WIDTH_CM, hw_ratio)
-
-
-def get_figsize_A0_one_column(hw_ratio: float = HW_RATIO) -> tuple[float, float]:
-    return _figsize(A0_WIDTH_CM, hw_ratio)
-
-
-def get_figsize_A0_two_column(hw_ratio: float = HW_RATIO) -> tuple[float, float]:
-    return _figsize(A0_WIDTH_CM / 2, hw_ratio)
-
-
-def get_figsize_1920_1080() -> tuple[float, float]:
-    return px_to_inch(1920), px_to_inch(1080)
-
-
-def saveFigure(file_path: str, fig: Figure | None = None) -> None:
-    """Save a figure as ``file_path``.png and ``file_path``.pdf (without extension)."""
-    if fig is None:
-        fig = plt.gcf()
-    directory = os.path.dirname(file_path)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    for extension in ("png", "pdf"):
-        fig.savefig(f"{file_path}.{extension}", bbox_inches="tight", pad_inches=0.0)
-        print(f"Exported file: {file_path}.{extension}")
-
-
-class Plotter:
-    """Figure factory and plotting helpers with consistent LaTeX-sized styling."""
-
-    def __init__(self, font_size: float | None = None, linewidth: float = 1.0, grid_linewidth: float = 0.5):
-        self.font_size = get_latex_fontsize() if font_size is None else float(font_size)
-        self.linewidth = float(linewidth)
-        self.grid_linewidth = float(grid_linewidth)
-        self.default_width, self.default_height = get_latex_figsize_one_column_style()
-
-    def set_default_properties(self) -> None:
-        """Set global matplotlib rcParams for paper figures."""
-        plt.rcParams["figure.dpi"] = 150
-        plt.rcParams["font.size"] = self.font_size
-        plt.rcParams["grid.alpha"] = 0.15
-        plt.rcParams["grid.color"] = (0.15, 0.15, 0.15)
-        plt.rcParams["grid.linewidth"] = self.grid_linewidth
-        plt.rcParams["axes.linewidth"] = self.grid_linewidth
-        plt.rcParams["lines.linewidth"] = self.linewidth
-        plt.rcParams["axes.spines.top"] = False
-        plt.rcParams["axes.spines.right"] = False
-        # Avoid Type 3 fonts, which many paper submission systems reject.
-        plt.rcParams["pdf.fonttype"] = 42
-        plt.rcParams["ps.fonttype"] = 42
+class DataPlotter(BasePlotter):
+    """Figure factories and plotting helpers for data (2D / 3D)."""
 
     def figure2D(
         self,
@@ -200,14 +79,6 @@ class Plotter:
             # 3D axes do not keep "equal" when new data is added, so plotData3D re-applies it.
             a.axis_equal = axis == "equal"
         return fig, ax
-
-    def prepareTensorForPlotting(self, x):
-        """Convert torch tensors (or lists of them) to numpy arrays; other inputs pass through."""
-        if hasattr(x, "detach"):
-            return x.detach().cpu().numpy()
-        if isinstance(x, list):
-            return [xi.detach().cpu().numpy() if hasattr(xi, "detach") else xi for xi in x]
-        return x
 
     def plotData2D(self, ax: Axes, x, y=None, style: str = "-", color=None, label: str | None = None, alpha: float = 1.0, markersize: float = 2.0, linewidth: float = 1.0) -> list:
         """Plot y over x, or x over its index if y is None."""
@@ -307,29 +178,27 @@ class Plotter:
         else:
             ax.add_collection3d(collection)
 
+    def _drawArrowHead2D(self, ax: Axes, x, y, head_dx: tuple, head_dy: tuple, color, linewidth: float, alpha: float) -> None:
+        """Draw the polyline (x, y) followed by an arrow head given as offsets from its last point."""
+        head_x = [x[-1] + dx for dx in head_dx]
+        head_y = [y[-1] + dy for dy in head_dy]
+        self.plotData2D(ax, list(x) + head_x, list(y) + head_y, style="-", color=color, linewidth=linewidth, alpha=alpha)
+
     def drawArrowRight2D(self, ax: Axes, x: list[float], y: list[float], length: float, width: float, color=ARROW_COLOR, linewidth: float = 1.0, alpha: float = 1.0) -> None:
         """Draw the polyline (x, y) with an arrow head pointing right at its last point."""
-        head_x = [x[-1] - length, x[-1], x[-1] - length]
-        head_y = [y[-1] + width, y[-1], y[-1] - width]
-        self.plotData2D(ax, list(x) + head_x, list(y) + head_y, style="-", color=color, linewidth=linewidth, alpha=alpha)
+        self._drawArrowHead2D(ax, x, y, (-length, 0.0, -length), (width, 0.0, -width), color, linewidth, alpha)
 
     def drawArrowLeft2D(self, ax: Axes, x: list[float], y: list[float], length: float, width: float, color=ARROW_COLOR, linewidth: float = 1.0, alpha: float = 1.0) -> None:
         """Draw the polyline (x, y) with an arrow head pointing left at its last point."""
-        head_x = [x[-1] + length, x[-1], x[-1] + length]
-        head_y = [y[-1] + width, y[-1], y[-1] - width]
-        self.plotData2D(ax, list(x) + head_x, list(y) + head_y, style="-", color=color, linewidth=linewidth, alpha=alpha)
+        self._drawArrowHead2D(ax, x, y, (length, 0.0, length), (width, 0.0, -width), color, linewidth, alpha)
 
     def drawArrowUp2D(self, ax: Axes, x: list[float], y: list[float], length: float, width: float, color=ARROW_COLOR, linewidth: float = 1.0, alpha: float = 1.0) -> None:
         """Draw the polyline (x, y) with an arrow head pointing up at its last point."""
-        head_x = [x[-1] - width, x[-1], x[-1] + width]
-        head_y = [y[-1] - length, y[-1], y[-1] - length]
-        self.plotData2D(ax, list(x) + head_x, list(y) + head_y, style="-", color=color, linewidth=linewidth, alpha=alpha)
+        self._drawArrowHead2D(ax, x, y, (-width, 0.0, width), (-length, 0.0, -length), color, linewidth, alpha)
 
     def drawArrowDown2D(self, ax: Axes, x: list[float], y: list[float], length: float, width: float, color=ARROW_COLOR, linewidth: float = 1.0, alpha: float = 1.0) -> None:
         """Draw the polyline (x, y) with an arrow head pointing down at its last point."""
-        head_x = [x[-1] - width, x[-1], x[-1] + width]
-        head_y = [y[-1] + length, y[-1], y[-1] + length]
-        self.plotData2D(ax, list(x) + head_x, list(y) + head_y, style="-", color=color, linewidth=linewidth, alpha=alpha)
+        self._drawArrowHead2D(ax, x, y, (-width, 0.0, width), (length, 0.0, length), color, linewidth, alpha)
 
     def plotFrame2D(self, ax: Axes, A: np.ndarray, b: np.ndarray, color, scale: float = 1.0, linewidth: float = 1.0, alpha: float = 1.0) -> None:
         """Draw the two axes (columns of A) of a 2D coordinate frame at origin b."""
@@ -344,10 +213,6 @@ class Plotter:
     def plotUnitSphere(self, ax: Axes, color=(0.3, 0.3, 0.3), alpha: float = 0.5) -> None:
         theta, phi = np.meshgrid(np.linspace(0, 2 * np.pi, 20), np.linspace(0, np.pi, 20))
         ax.plot_wireframe(np.sin(phi) * np.cos(theta), np.sin(phi) * np.sin(theta), np.cos(phi), color=color, alpha=alpha, linewidth=0.5)
-
-    def getColorOrder(self) -> np.ndarray:
-        """MATLAB default color order, shape (7, 3)."""
-        return COLOR_ORDER.copy()
 
     def set_grouped_legend(self, fig: Figure, handles: list, labels: list[str], nb_cols: int = 3, offset_vertical_padding: float = 0.04) -> None:
         """Place one shared legend centered below all subplots."""
