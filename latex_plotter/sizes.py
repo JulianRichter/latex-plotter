@@ -8,9 +8,10 @@ from matplotlib.figure import Figure
 # Figure height / width ratio (0.65 is close to the golden ratio).
 HW_RATIO = 0.65
 
-# Column widths of the IEEE two-column template and an A0 poster.
+# Column widths of the IEEE two-column template, thesis textwidth (A4, 30mm margins), and A0 poster.
 ONE_COLUMN_WIDTH_CM = 8.85553
 TWO_COLUMN_WIDTH_CM = 18.0
+THESIS_WIDTH_CM = 15.0
 A0_WIDTH_CM = 84.111
 
 
@@ -37,6 +38,13 @@ def get_latex_figsize_two_column_style(hw_ratio: float = HW_RATIO) -> tuple[floa
     return _figsize(TWO_COLUMN_WIDTH_CM, hw_ratio)
 
 
+def get_latex_figsize_thesis_style(hw_ratio: float = HW_RATIO, width_fraction: float = 1.0) -> tuple[float, float]:
+    """(width, height) in inches of a figure sized to ``width_fraction * THESIS_WIDTH_CM``."""
+    if not (0.0 < width_fraction <= 1.0):
+        raise ValueError(f"width_fraction must be in (0, 1], got {width_fraction}")
+    return _figsize(THESIS_WIDTH_CM * width_fraction, hw_ratio)
+
+
 def get_figsize_A0_one_column(hw_ratio: float = HW_RATIO) -> tuple[float, float]:
     return _figsize(A0_WIDTH_CM, hw_ratio)
 
@@ -59,4 +67,3 @@ def saveFigure(file_path: str, fig: Figure | None = None) -> None:
     for extension in ("png", "pdf"):
         fig.savefig(f"{file_path}.{extension}", bbox_inches="tight", pad_inches=0.0)
         print(f"Exported file: {file_path}.{extension}")
-

@@ -6,6 +6,7 @@ import numpy as np
 
 # Font size in pt; adjust to match the LaTeX document (see ``set_latex_fontsize``).
 LATEX_FONT_SIZE = 6.0
+THESIS_FONT_SIZE = 9.0
 
 COLOR_ORDER = np.array(
     [
@@ -69,3 +70,16 @@ def get_diagram_palette() -> dict[str, tuple[float, float, float]]:
     )
     return palette
 
+
+def get_thesis_pillar_palette() -> dict[str, tuple[float, float, float]]:
+    """Shared thesis pillar colors derived from ``get_diagram_palette``."""
+    pal = get_diagram_palette()
+    return {
+        **pal,
+        "recover": pal["blue"],
+        "recover_bg": pal["blue_bg"],
+        "enforce": pal["orange"],
+        "enforce_bg": pal["orange_bg"],
+        "resolve": pal["green"],
+        "resolve_bg": pal["green_bg"],
+    }

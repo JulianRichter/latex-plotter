@@ -13,6 +13,8 @@ from latex_plotter import (
     crop_image_to_aspect,
     get_diagram_palette,
     get_latex_figsize_one_column_style,
+    get_latex_figsize_thesis_style,
+    get_thesis_pillar_palette,
     merge_images_horizontal,
     saveFigure,
     set_latex_fontsize,
@@ -28,6 +30,22 @@ def _close_figures():
 def test_figsize_one_column_respects_hw_ratio():
     w, h = get_latex_figsize_one_column_style(0.5)
     assert h == pytest.approx(0.5 * w)
+
+
+def test_figsize_thesis_style_respects_fraction_and_ratio():
+    w_full, h_full = get_latex_figsize_thesis_style(0.5)
+    w_half, h_half = get_latex_figsize_thesis_style(0.5, width_fraction=0.5)
+    assert h_full == pytest.approx(0.5 * w_full)
+    assert w_half == pytest.approx(0.5 * w_full)
+    assert h_half == pytest.approx(0.5 * h_full)
+    with pytest.raises(ValueError):
+        get_latex_figsize_thesis_style(0.5, width_fraction=1.5)
+
+
+def test_thesis_pillar_palette_has_semantic_keys():
+    pal = get_thesis_pillar_palette()
+    for pillar in ("recover", "enforce", "resolve"):
+        assert pillar in pal and f"{pillar}_bg" in pal
 
 
 def test_palette_has_accents_tints_and_neutrals():
@@ -107,4 +125,3 @@ def test_font_size_default_can_be_changed():
         assert Plotter().font_size == 9.0
     finally:
         set_latex_fontsize(old)
-
