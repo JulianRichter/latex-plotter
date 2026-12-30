@@ -57,13 +57,25 @@ def get_figsize_1920_1080() -> tuple[float, float]:
     return px_to_inch(1920), px_to_inch(1080)
 
 
-def saveFigure(file_path: str, fig: Figure | None = None) -> None:
+def saveFigure(
+    file_path: str,
+    fig: Figure | None = None,
+    *,
+    pad_inches: float = 0.0,
+    dpi: int | None = None,
+    facecolor: str | None = None,
+) -> None:
     """Save a figure as ``file_path``.png and ``file_path``.pdf (without extension)."""
     if fig is None:
         fig = plt.gcf()
     directory = os.path.dirname(file_path)
     if directory:
         os.makedirs(directory, exist_ok=True)
+    save_kw: dict = {"bbox_inches": "tight", "pad_inches": pad_inches}
+    if dpi is not None:
+        save_kw["dpi"] = dpi
+    if facecolor is not None:
+        save_kw["facecolor"] = facecolor
     for extension in ("png", "pdf"):
-        fig.savefig(f"{file_path}.{extension}", bbox_inches="tight", pad_inches=0.0)
+        fig.savefig(f"{file_path}.{extension}", **save_kw)
         print(f"Exported file: {file_path}.{extension}")
