@@ -33,10 +33,10 @@ saveFigure("figures/example", fig)  # writes figures/example.png and figures/exa
 | Group | Functions |
 | --- | --- |
 | Sizes | `get_latex_figsize_one_column_style`, `get_latex_figsize_two_column_style`, `get_figsize_A0_one_column`, `get_figsize_A0_two_column`, `get_figsize_1920_1080`, `cm_to_inch`, `px_to_inch` |
-| Style | `set_latex_fontsize`, `get_diagram_palette`, `tint_color`, `HW_RATIO`, `Plotter.set_default_properties`, `Plotter.getColorOrder` |
-| Figures | `Plotter.figure2D`, `Plotter.figure3D`, `Plotter.set_grouped_legend`, `saveFigure` |
-| Data | `plotData2D`, `plotData3D`, `plotDataWithBand2D`, `plotViolin2D`, `plotLineWithColorMap2D`, `plotLineWithColorMap3D` |
-| Annotations | `drawArrowRight2D`, `drawArrowLeft2D`, `drawArrowUp2D`, `drawArrowDown2D`, `plotFrame2D`, `plotUnitCircle`, `plotUnitSphere` |
+| Style | `set_latex_fontsize`, `get_diagram_palette`, `get_outcome_palette`, `tint_color`, `darken_color`, `HW_RATIO`, `Plotter.set_default_properties`, `Plotter.style_axes`, `Plotter.getColorOrder` |
+| Figures | `Plotter.figure2D`, `Plotter.figure3D`, `Plotter.set_top_legend`, `Plotter.set_grouped_legend`, `saveFigure` |
+| Data | `plotData2D`, `plotData3D`, `plotDataWithBand2D`, `plotGroupedBars2D`, `plotStackedBarsH2D`, `plotViolin2D`, `plotLineWithColorMap2D`, `plotLineWithColorMap3D` |
+| Annotations | `addComparisonBracket2D`, `drawArrowRight2D`, `drawArrowLeft2D`, `drawArrowUp2D`, `drawArrowDown2D`, `plotFrame2D`, `plotUnitCircle`, `plotUnitSphere` |
 
 Call `set_latex_fontsize(...)` before creating a `Plotter`, or pass
 `Plotter(font_size=...)`, to match the font size of your document.

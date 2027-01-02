@@ -11,13 +11,16 @@ from latex_plotter import (
     Plotter,
     axes_hw_ratio,
     crop_image_to_aspect,
+    darken_color,
     get_diagram_palette,
     get_latex_figsize_one_column_style,
     get_latex_figsize_thesis_style,
+    get_outcome_palette,
     get_thesis_pillar_palette,
     merge_images_horizontal,
     saveFigure,
     set_latex_fontsize,
+    tint_color,
 )
 
 
@@ -125,3 +128,63 @@ def test_font_size_default_can_be_changed():
         assert Plotter().font_size == 9.0
     finally:
         set_latex_fontsize(old)
+
+
+class _DummyTensor:
+    """Minimal torch-like tensor stub to verify automatic CPU/numpy conversion."""
+
+    def __init__(self, data):
+        self._data = np.asarray(data, dtype=float)
+
+    def detach(self):
+        return self
+
+    def cpu(self):
+        return self
+
+    def numpy(self):
+        return self._data
+
+
+def test_color_helpers_and_outcome_palette():
+    pal = get_diagram_palette()
+    assert "axis" in pal and "grid" in pal
+    lighter = tint_color(pal["green"], 0.5)
+    darker = darken_color(pal["green"], 0.3)
+    assert all(l > g > d for l, g, d in zip(lighter, pal["green"], darker))
+
+    out = get_outcome_palette()
+    for key in ("success", "partial_high", "partial_low", "failure", "neutral"):
+        assert key in out and len(out[key]) == 3
+
+
+def test_grouped_bars_stacked_bars_bracket_and_style_axes():
+    plotter = Plotter()
+    fig, ax = plotter.figure2D(1, 2)
+    pal = plotter.getDiagramPalette()
+    out = plotter.getOutcomePalette()
+
+    offsets, containers = plotter.plotGroupedBars2D(
+        ax[0],
+        _DummyTensor([0, 1]),
+        [
+            {"label": "A", "values": _DummyTensor([70.0, 50.0]), "errors": _DummyTensor([3.0, 4.0]), "color": pal["green"]},
+            {"label": "B", "values": [55.0, 88.0], "errors": [2.0, 5.0], "color": pal["orange"]},
+        ],
+        inside_threshold=82.0,
+    )
+    assert len(offsets) == 2 and len(containers) == 2
+    plotter.addComparisonBracket2D(ax[0], offsets[0], offsets[1], 80.0, 83.0, "+15 pp")
+    plotter.style_axes(ax[0], grid_axis="y")
+    plotter.set_top_legend(ax[0], ncol=2)
+
+    plotter.plotStackedBarsH2D(
+        ax[1],
+        _DummyTensor([0, 1]),
+        _DummyTensor([[12, 3, 2, 3], [2, 1, 2, 15]]),
+        [out["success"], out["partial_high"], out["partial_low"], out["failure"]],
+        labels=["Full", "Pick", "Select", "Fail"],
+    )
+    plotter.style_axes(ax[1], grid_axis="x")
+    assert not ax[1].spines["top"].get_visible()
+    assert ax[1].spines["bottom"].get_visible()

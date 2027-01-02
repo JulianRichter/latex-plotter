@@ -3,7 +3,7 @@
 import matplotlib.pyplot as plt
 
 from .sizes import get_latex_figsize_one_column_style
-from .style import ARROW_COLOR, COLOR_ORDER, get_diagram_palette, get_latex_fontsize  # noqa: F401
+from .style import ARROW_COLOR, COLOR_ORDER, get_diagram_palette, get_latex_fontsize, get_outcome_palette  # noqa: F401
 
 
 class BasePlotter:
@@ -45,4 +45,8 @@ class BasePlotter:
     def getDiagramPalette(self) -> dict[str, tuple[float, float, float]]:
         """Publication-consistent color dictionary derived from the color order."""
         return get_diagram_palette()
+
+    def getOutcomePalette(self) -> dict[str, tuple[float, float, float]]:
+        """Semantic 4-step outcome palette (success -> partial -> failure) plus neutral."""
+        return get_outcome_palette()
 

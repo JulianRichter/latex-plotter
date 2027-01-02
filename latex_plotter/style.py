@@ -43,8 +43,15 @@ def tint_color(rgb: Sequence[float], white_mix: float = 0.88) -> tuple[float, fl
     )
 
 
+def darken_color(rgb: Sequence[float], black_mix: float = 0.28) -> tuple[float, float, float]:
+    """Blend an RGB color in [0, 1] with black by ``black_mix`` for crisp edges and accents."""
+    r, g, b = float(rgb[0]), float(rgb[1]), float(rgb[2])
+    scale = 1.0 - float(black_mix)
+    return (r * scale, g * scale, b * scale)
+
+
 def get_diagram_palette() -> dict[str, tuple[float, float, float]]:
-    """Color dictionary for schematics: accent colors from COLOR_ORDER, ``*_bg`` tints and neutrals."""
+    """Color dictionary for schematics and data plots: COLOR_ORDER accents, ``*_bg`` tints and neutrals."""
     accents = {
         "blue": (COLOR_ORDER[0], 0.90),
         "orange": (COLOR_ORDER[1], 0.90),
@@ -62,6 +69,8 @@ def get_diagram_palette() -> dict[str, tuple[float, float, float]]:
         {
             "dark": (0.12, 0.16, 0.23),
             "muted": (0.30, 0.36, 0.45),
+            "axis": (0.46, 0.51, 0.60),
+            "grid": (0.855, 0.886, 0.922),
             "border": (0.78, 0.82, 0.87),
             "panel": (0.973, 0.980, 0.988),
             "gray_bg": (0.945, 0.960, 0.976),
@@ -69,6 +78,18 @@ def get_diagram_palette() -> dict[str, tuple[float, float, float]]:
         }
     )
     return palette
+
+
+def get_outcome_palette() -> dict[str, tuple[float, float, float]]:
+    """Ordered 4-step semantic outcome palette (success -> partial -> failure) plus neutral."""
+    pal = get_diagram_palette()
+    return {
+        "success": pal["green"],
+        "partial_high": (0.945, 0.788, 0.298),
+        "partial_low": (0.882, 0.455, 0.149),
+        "failure": (0.792, 0.310, 0.302),
+        "neutral": pal["border"],
+    }
 
 
 def get_thesis_pillar_palette() -> dict[str, tuple[float, float, float]]:

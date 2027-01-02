@@ -214,6 +214,269 @@ class DataPlotter(BasePlotter):
         theta, phi = np.meshgrid(np.linspace(0, 2 * np.pi, 20), np.linspace(0, np.pi, 20))
         ax.plot_wireframe(np.sin(phi) * np.cos(theta), np.sin(phi) * np.sin(theta), np.cos(phi), color=color, alpha=alpha, linewidth=0.5)
 
+    def style_axes(
+        self,
+        ax: Axes,
+        *,
+        grid_axis: str | None = "y",
+        hide_spines: Sequence[str] = ("top", "right"),
+        spine_color=None,
+        spine_linewidth: float = 0.75,
+        grid_color=None,
+        grid_linewidth: float = 0.6,
+        grid_alpha: float = 1.0,
+        tick_color=None,
+        tick_labelsize: float | None = None,
+    ) -> None:
+        """Apply consistent publication-grade spine, tick, and grid styling to a 2D axes."""
+        pal = self.getDiagramPalette()
+        spine_color = pal["axis"] if spine_color is None else spine_color
+        grid_color = pal["grid"] if grid_color is None else grid_color
+        tick_color = pal["dark"] if tick_color is None else tick_color
+
+        for side in ("top", "right", "bottom", "left"):
+            if side in hide_spines:
+                ax.spines[side].set_visible(False)
+            else:
+                ax.spines[side].set_visible(True)
+                ax.spines[side].set_color(spine_color)
+                ax.spines[side].set_linewidth(spine_linewidth)
+
+        if grid_axis is not None:
+            ax.grid(True, axis=grid_axis, color=grid_color, alpha=grid_alpha, linewidth=grid_linewidth, zorder=0)
+            ax.set_axisbelow(True)
+        else:
+            ax.grid(False)
+
+        tick_kw: dict = {"colors": tick_color, "color": spine_color}
+        if tick_labelsize is not None:
+            tick_kw["labelsize"] = tick_labelsize
+        ax.tick_params(axis="both", **tick_kw)
+
+    def plotGroupedBars2D(
+        self,
+        ax: Axes,
+        x,
+        series: Sequence[dict],
+        *,
+        bar_width: float | None = None,
+        group_width: float = 0.78,
+        bar_gap: float = 0.012,
+        capsize: float = 2.0,
+        err_linewidth: float = 0.85,
+        err_color=None,
+        show_values: bool = True,
+        value_fmt: str = "{:.1f}",
+        value_fontsize: float | None = None,
+        value_offset: float = 1.8,
+        inside_threshold: float | None = None,
+        inside_offset: float = 3.0,
+        zorder: int = 3,
+    ) -> tuple[np.ndarray, list]:
+        """Plot grouped vertical bars with optional error bars and crisp value annotations.
+
+        Each entry in ``series`` is a dict with ``values`` (array or torch tensor) and optional keys:
+        ``errors``, ``label``, ``color``, ``edgecolor``, ``linewidth``, ``alpha``, ``hatch``,
+        ``value_color``, and ``value_weight``.
+        """
+        pal = self.getDiagramPalette()
+        x_arr = np.asarray(self.prepareTensorForPlotting(x), dtype=float)
+        n_series = len(series)
+        if n_series == 0:
+            return np.array([]), []
+
+        if bar_width is None:
+            bar_width = (group_width - bar_gap * max(n_series - 1, 0)) / n_series
+        offsets = (np.arange(n_series) - 0.5 * (n_series - 1)) * (bar_width + bar_gap)
+        err_color = pal["dark"] if err_color is None else err_color
+        val_fs = (self.font_size - 1.5) if value_fontsize is None else value_fontsize
+        default_colors = self.getColorOrder()
+
+        containers = []
+        for idx, spec in enumerate(series):
+            vals = np.asarray(self.prepareTensorForPlotting(spec["values"]), dtype=float)
+            errs = spec.get("errors")
+            if errs is not None:
+                errs = np.asarray(self.prepareTensorForPlotting(errs), dtype=float)
+            fc = spec.get("color", default_colors[idx % len(default_colors)])
+            ec = spec.get("edgecolor", "none")
+            lw = spec.get("linewidth", 0.0 if ec == "none" else 0.8)
+            alpha = spec.get("alpha", 1.0)
+            hatch = spec.get("hatch")
+            xs = x_arr + offsets[idx]
+
+            bars = ax.bar(
+                xs,
+                vals,
+                width=bar_width,
+                color=fc,
+                edgecolor=ec,
+                linewidth=lw,
+                alpha=alpha,
+                hatch=hatch,
+                label=spec.get("label"),
+                zorder=zorder,
+            )
+            containers.append(bars)
+
+            if errs is not None:
+                ax.errorbar(
+                    xs,
+                    vals,
+                    yerr=errs,
+                    fmt="none",
+                    ecolor=err_color,
+                    elinewidth=err_linewidth,
+                    capsize=capsize,
+                    capthick=err_linewidth,
+                    zorder=zorder + 2,
+                )
+
+            if show_values:
+                val_color = spec.get("value_color", pal["dark"])
+                val_weight = spec.get("value_weight", "normal")
+                err_iter = errs if errs is not None else np.zeros_like(vals)
+                for cx, val, sd in zip(xs, vals, err_iter):
+                    if inside_threshold is not None and val >= inside_threshold:
+                        ax.text(
+                            cx,
+                            val - sd - inside_offset,
+                            value_fmt.format(val),
+                            ha="center",
+                            va="top",
+                            fontsize=val_fs,
+                            fontweight="bold",
+                            color="white",
+                            zorder=zorder + 3,
+                        )
+                    else:
+                        ax.text(
+                            cx,
+                            val + sd + value_offset,
+                            value_fmt.format(val),
+                            ha="center",
+                            va="bottom",
+                            fontsize=val_fs,
+                            fontweight=val_weight,
+                            color=val_color,
+                            zorder=zorder + 3,
+                        )
+        return offsets, containers
+
+    def plotStackedBarsH2D(
+        self,
+        ax: Axes,
+        y,
+        segments,
+        colors: Sequence,
+        *,
+        labels: Sequence[str] | None = None,
+        height: float = 0.42,
+        edgecolor="white",
+        linewidth: float = 0.65,
+        zorder: int = 3,
+    ) -> None:
+        """Plot horizontal stacked bars for row-wise partition counts or proportions.
+
+        ``segments`` has shape ``(n_rows, n_parts)`` (numpy array, list, or torch tensor).
+        """
+        y_arr = np.asarray(self.prepareTensorForPlotting(y), dtype=float)
+        seg_arr = np.asarray(self.prepareTensorForPlotting(segments), dtype=float)
+        if seg_arr.ndim != 2 or seg_arr.shape[0] != len(y_arr):
+            raise ValueError(f"segments must have shape ({len(y_arr)}, n_parts), got {seg_arr.shape}")
+        if len(colors) < seg_arr.shape[1]:
+            raise ValueError("colors must have at least as many entries as segment columns")
+
+        left = np.zeros(len(y_arr), dtype=float)
+        for col_idx in range(seg_arr.shape[1]):
+            widths = seg_arr[:, col_idx]
+            mask = widths > 0
+            if np.any(mask):
+                ax.barh(
+                    y_arr[mask],
+                    widths[mask],
+                    left=left[mask],
+                    height=height,
+                    color=colors[col_idx],
+                    edgecolor=edgecolor,
+                    linewidth=linewidth,
+                    label=labels[col_idx] if labels is not None else None,
+                    zorder=zorder,
+                )
+            left = left + widths
+
+    def addComparisonBracket2D(
+        self,
+        ax: Axes,
+        x0: float,
+        x1: float,
+        y_base: float,
+        y_top: float,
+        text: str,
+        *,
+        facecolor=None,
+        edgecolor=None,
+        text_color=None,
+        fontsize: float | None = None,
+        linewidth: float = 1.0,
+        text_pad: float = 2.0,
+        zorder: int = 5,
+    ) -> None:
+        """Draw a square bracket spanning [x0, x1] with a rounded callout pill above it."""
+        pal = self.getDiagramPalette()
+        facecolor = pal["panel"] if facecolor is None else facecolor
+        edgecolor = pal["muted"] if edgecolor is None else edgecolor
+        text_color = pal["dark"] if text_color is None else text_color
+        fs = (self.font_size - 1.5) if fontsize is None else fontsize
+
+        ax.plot([x0, x0, x1, x1], [y_base, y_top, y_top, y_base], color=edgecolor, linewidth=linewidth, zorder=zorder)
+        ax.text(
+            0.5 * (x0 + x1),
+            y_top + text_pad,
+            text,
+            ha="center",
+            va="bottom",
+            fontsize=fs,
+            fontweight="bold",
+            linespacing=1.15,
+            color=text_color,
+            bbox=dict(boxstyle="round,pad=0.28", facecolor=facecolor, edgecolor=edgecolor, linewidth=0.82),
+            zorder=zorder + 1,
+        )
+
+    def set_top_legend(
+        self,
+        ax: Axes,
+        *,
+        handles: list | None = None,
+        ncol: int = 3,
+        y_offset: float = 1.02,
+        fontsize: float | None = None,
+        columnspacing: float = 1.0,
+        handlelength: float = 1.25,
+        handleheight: float = 0.85,
+        handletextpad: float = 0.38,
+    ):
+        """Place a clean frameless horizontal legend centered directly above an axes."""
+        pal = self.getDiagramPalette()
+        fs = (self.font_size - 1.2) if fontsize is None else fontsize
+        kwargs: dict = dict(
+            loc="lower center",
+            bbox_to_anchor=(0.5, y_offset),
+            ncol=ncol,
+            frameon=False,
+            fontsize=fs,
+            columnspacing=columnspacing,
+            handlelength=handlelength,
+            handleheight=handleheight,
+            handletextpad=handletextpad,
+            borderpad=0.0,
+            labelcolor=pal["dark"],
+        )
+        if handles is not None:
+            kwargs["handles"] = handles
+        return ax.legend(**kwargs)
+
     def set_grouped_legend(self, fig: Figure, handles: list, labels: list[str], nb_cols: int = 3, offset_vertical_padding: float = 0.04) -> None:
         """Place one shared legend centered below all subplots."""
         # Measure the legend height with a temporary legend before placing the final one.
